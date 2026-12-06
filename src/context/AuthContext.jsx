@@ -1,6 +1,7 @@
 import { createContext, useState, useContext } from 'react';
 
 const AuthContext = createContext();
+const API_URL = 'http://localhost:5157/api';
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => {
@@ -8,29 +9,42 @@ export function AuthProvider({ children }) {
         return saved ? JSON.parse(saved) : null;
     });
 
-        const login = (email, password) => {
-        const users = JSON.parse(localStorage.getItem('users') || '[]');
-        const foundUser = users.find((u) => u.email === email && u.password === password);
+    const login = async (email, password) => {
+        try {
+            const res = await fetch(`${API_URL}/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+            const data = await res.json();
 
-        if (foundUser) {
-            setUser(foundUser);
-            localStorage.setItem('currentUser', JSON.stringify(foundUser));
+            if (!res.ok) return { success: false, message: data.message || 'Ошибка входа' };
+
+            setUser(data);
+            localStorage.setItem('currentUser', JSON.stringify(data));
             return { success: true };
+        } catch {
+            return { success: false, message: 'Сервер недоступен' };
         }
-        return { success: false, message: 'Неверный email или пароль' };
     };
 
-    const register = (email, password) => {
-        const users = JSON.parse(localStorage.getItem('users') || '[]');
-        if (users.find((u) => u.email === email)) {
-            return { success: false, message: 'Пользователь уже существует' };
+    const register = async (email, password) => {
+        try {
+            const res = await fetch(`${API_URL}/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+            const data = await res.json();
+
+            if (!res.ok) return { success: false, message: data.message || 'Ошибка регистрации' };
+
+            setUser(data);
+            localStorage.setItem('currentUser', JSON.stringify(data));
+            return { success: true };
+        } catch {
+            return { success: false, message: 'Сервер недоступен' };
         }
-        const newUser = { email, password };
-        users.push(newUser);
-        localStorage.setItem('users', JSON.stringify(users));
-        setUser(newUser);
-        localStorage.setItem('currentUser', JSON.stringify(newUser));
-        return { success: true };
     };
 
     const logout = () => {

@@ -7,16 +7,35 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const [isRegistering, setIsRegistering] = useState(false);
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
     const { login, register } = useAuth();
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const validate = () => {
+        if (!email.trim() || !email.includes('@')) {
+            return 'Введите корректный Email';
+        }
+        if (password.length < 4) {
+            return 'Пароль должен содержать минимум 4 символа';
+        }
+        return '';
+    };
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
+        const validationError = validate();
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
+
+        setLoading(true);
         const action = isRegistering ? register : login;
-        const res = action(email, password);
+        const res = await action(email, password);
+        setLoading(false);
 
         if (res.success) {
             navigate('/dashboard');
@@ -30,30 +49,28 @@ export default function Login() {
             <h2>{isRegistering ? 'Регистрация' : 'Авторизация'}</h2>
             {error && <div className="error-msg">{error}</div>}
 
-            <form onSubmit={handleSubmit} className="login-form">
+            <form onSubmit={handleSubmit} className="login-form" noValidate>
                 <input
                     type="email"
                     placeholder="Email"
                     value={email}
-                    required
                     onChange={(e) => setEmail(e.target.value)}
                 />
                 <input
                     type="password"
-                    placeholder="Пароль"
+                    placeholder="Пароль (от 4 символов)"
                     value={password}
-                    required
                     onChange={(e) => setPassword(e.target.value)}
                 />
-                <button type="submit" className="btn">
-                    {isRegistering ? 'Зарегистрироваться' : 'Войти'}
+                <button type="submit" className="btn" disabled={loading}>
+                    {loading ? 'Отправка...' : isRegistering ? 'Зарегистрироваться' : 'Войти'}
                 </button>
             </form>
 
             <button
                 type="button"
                 className="toggle-auth-btn"
-                onClick={() => setIsRegistering(!isRegistering)}
+                onClick={() => { setIsRegistering(!isRegistering); setError(''); }}
             >
                 {isRegistering ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
             </button>
